@@ -56,8 +56,14 @@ public class SabreFlightShopLiteMapper {
     public SupplierSearchResult toSupplierResult(Map<String, Object> root, Instant checkedAt) {
         Object errorsValue = root.get("errors");
         if (errorsValue instanceof List<?> errors && !errors.isEmpty()) {
-            String message = string(asMap(errors.getFirst()).get("message"), "Sabre search returned an error.");
-            throw new IllegalStateException("Sabre Flight Shop Lite error: " + message);
+            Map<String, Object> error = asMap(errors.getFirst());
+            String description = string(error.get("description"),
+                    string(error.get("message"), "Sabre search returned an error."));
+            String type = string(error.get("type"), "");
+            String field = string(error.get("fieldPath"), string(error.get("fieldName"), ""));
+            String detail = (type.isBlank() ? "" : "Error: " + type + ". ")
+                    + description + (field.isBlank() ? "" : " Field: " + field + ".");
+            throw SabreProviderErrors.responseContainsErrors(detail);
         }
 
         Map<String, Map<String, Object>> flightsById = indexById(root.get("flights"));
