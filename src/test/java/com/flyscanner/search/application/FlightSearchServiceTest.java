@@ -110,6 +110,31 @@ class FlightSearchServiceTest {
     }
 
     @Test
+    void includesSafeSabreConfigurationErrorsInProviderStatus() {
+        FlightSupplierAdapter sabreAdapter = new FlightSupplierAdapter() {
+            @Override
+            public String providerCode() {
+                return "SABRE";
+            }
+
+            @Override
+            public com.flyscanner.search.domain.SupplierSearchResult search(FlightSearchRequest ignored) {
+                throw new IllegalStateException(
+                        "Sabre credentials are not configured. Set SABRE_USERNAME, SABRE_GROUP, SABRE_DOMAIN and SABRE_PASSWORD.");
+            }
+        };
+        FlightSearchService sabreService = new FlightSearchService(
+                List.of(sabreAdapter), Runnable::run, clock, Duration.ofSeconds(3), resultRepository);
+
+        var response = sabreService.search(request(
+                TripType.ONE_WAY,
+                List.of(new FlightLegRequest("BLR", "DXB", LocalDate.now(clock).plusDays(20)))));
+
+        assertEquals(FlightSearchStatus.UNAVAILABLE, response.status());
+        assertTrue(response.providerStatuses().getFirst().message().contains("SABRE_USERNAME"));
+    }
+
+    @Test
     void rejectsRoundTripWithOnlyOneLeg() {
         var request = request(TripType.ROUND_TRIP,
                 List.of(new FlightLegRequest("BLR", "DXB", LocalDate.now(clock).plusDays(20))));
