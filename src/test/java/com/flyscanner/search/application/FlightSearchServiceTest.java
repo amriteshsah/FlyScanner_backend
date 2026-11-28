@@ -8,6 +8,7 @@ import com.flyscanner.search.domain.FlightSearchStatus;
 import com.flyscanner.search.domain.ProviderCallStatus;
 import com.flyscanner.search.domain.TripType;
 import com.flyscanner.search.supplier.mock.MockFlightSupplierAdapter;
+import com.flyscanner.search.supplier.SupplierSearchException;
 import com.flyscanner.search.persistence.FlightSearchResultRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -119,7 +120,7 @@ class FlightSearchServiceTest {
 
             @Override
             public com.flyscanner.search.domain.SupplierSearchResult search(FlightSearchRequest ignored) {
-                throw new IllegalStateException(
+                throw new SupplierSearchException(
                         "Sabre credentials are not configured. Set SABRE_USERNAME, SABRE_GROUP, SABRE_DOMAIN and SABRE_PASSWORD.");
             }
         };
