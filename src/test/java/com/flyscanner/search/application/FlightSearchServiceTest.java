@@ -9,6 +9,7 @@ import com.flyscanner.search.domain.ProviderCallStatus;
 import com.flyscanner.search.domain.TripType;
 import com.flyscanner.search.supplier.mock.MockFlightSupplierAdapter;
 import com.flyscanner.search.supplier.SupplierSearchException;
+import com.flyscanner.search.supplier.FlightSupplierAdapter;
 import com.flyscanner.search.persistence.FlightSearchResultRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
