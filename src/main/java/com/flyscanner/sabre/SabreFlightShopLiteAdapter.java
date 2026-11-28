@@ -7,6 +7,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Instant;
 import java.util.Map;
@@ -34,14 +36,21 @@ public class SabreFlightShopLiteAdapter implements FlightSupplierAdapter {
     @Override
     public SupplierSearchResult search(FlightSearchRequest request) {
         String token = tokenService.getAccessToken();
-        Map<String, Object> response = restClient.post()
-                .uri("/v1/offers/flightShopLite")
-                .header("Authorization", "Bearer " + token)
-                .body(mapper.toRequestPayload(request, properties))
-                .retrieve()
-                .body(new ParameterizedTypeReference<>() {});
+        Map<String, Object> response;
+        try {
+            response = restClient.post()
+                    .uri("/v1/offers/flightShopLite")
+                    .header("Authorization", "Bearer " + token)
+                    .body(mapper.toRequestPayload(request, properties))
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+        } catch (RestClientResponseException exception) {
+            throw SabreProviderErrors.searchFailure(exception);
+        } catch (ResourceAccessException exception) {
+            throw SabreProviderErrors.connectivityFailure(exception);
+        }
         if (response == null) {
-            throw new IllegalStateException("Sabre Flight Shop Lite returned an empty response.");
+            throw SabreProviderErrors.emptyResponse();
         }
         return mapper.toSupplierResult(response, Instant.now());
     }
