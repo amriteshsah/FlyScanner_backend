@@ -9,6 +9,7 @@ import com.flyscanner.search.domain.ProviderCallStatus;
 import com.flyscanner.search.domain.SupplierOffer;
 import com.flyscanner.search.domain.SupplierSearchResult;
 import com.flyscanner.search.supplier.FlightSupplierAdapter;
+import com.flyscanner.search.supplier.SupplierSearchException;
 import com.flyscanner.search.persistence.FlightSearchResultRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -125,14 +126,21 @@ public class FlightSearchService {
                                             "Provider response timed out.")
                             );
                         }
-                        log.warn("Flight supplier {} failed", adapter.providerCode(), cause);
+                        String safeMessage = cause instanceof SupplierSearchException supplierFailure
+                                ? supplierFailure.getMessage()
+                                : "Provider request failed.";
+                        if (cause instanceof SupplierSearchException) {
+                            log.warn("Flight supplier {} failed: {}", adapter.providerCode(), safeMessage);
+                        } else {
+                            log.warn("Flight supplier {} failed", adapter.providerCode(), cause);
+                        }
                         return new ProviderExecution(
                                 adapter.providerCode(),
                                 null,
                                 new ProviderSearchStatus(adapter.providerCode(),
                                         ProviderCallStatus.ERROR,
                                         elapsedMillis(startedAt),
-                                        "Provider request failed.")
+                                        safeMessage)
                         );
                     });
         } catch (RejectedExecutionException exception) {
