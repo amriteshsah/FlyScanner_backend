@@ -8,6 +8,8 @@ import com.flyscanner.search.domain.FlightSearchStatus;
 import com.flyscanner.search.domain.ProviderCallStatus;
 import com.flyscanner.search.domain.TripType;
 import com.flyscanner.search.supplier.mock.MockFlightSupplierAdapter;
+import com.flyscanner.search.supplier.SupplierSearchException;
+import com.flyscanner.search.supplier.FlightSupplierAdapter;
 import com.flyscanner.search.persistence.FlightSearchResultRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -107,6 +109,31 @@ class FlightSearchServiceTest {
 
         assertEquals(3, response.offers().size());
         assertEquals(29_550L, response.offers().getFirst().price().amount().longValueExact());
+    }
+
+    @Test
+    void includesSafeSabreConfigurationErrorsInProviderStatus() {
+        FlightSupplierAdapter sabreAdapter = new FlightSupplierAdapter() {
+            @Override
+            public String providerCode() {
+                return "SABRE";
+            }
+
+            @Override
+            public com.flyscanner.search.domain.SupplierSearchResult search(FlightSearchRequest ignored) {
+                throw new SupplierSearchException(
+                        "Sabre credentials are not configured. Set SABRE_USERNAME, SABRE_GROUP, SABRE_DOMAIN and SABRE_PASSWORD.");
+            }
+        };
+        FlightSearchService sabreService = new FlightSearchService(
+                List.of(sabreAdapter), Runnable::run, clock, Duration.ofSeconds(3), resultRepository);
+
+        var response = sabreService.search(request(
+                TripType.ONE_WAY,
+                List.of(new FlightLegRequest("BLR", "DXB", LocalDate.now(clock).plusDays(20)))));
+
+        assertEquals(FlightSearchStatus.UNAVAILABLE, response.status());
+        assertTrue(response.providerStatuses().getFirst().message().contains("SABRE_USERNAME"));
     }
 
     @Test
