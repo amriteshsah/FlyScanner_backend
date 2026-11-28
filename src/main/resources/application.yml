@@ -3,6 +3,8 @@ server:
   shutdown: graceful
 
 flyscanner:
+  search:
+    provider-timeout: ${SABRE_PROVIDER_TIMEOUT:8s}
   sabre:
     # Bind all Sabre settings here so SABRE_ENABLED works without activating a separate profile.
     enabled: ${SABRE_ENABLED:false}
