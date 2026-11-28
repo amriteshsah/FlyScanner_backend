@@ -81,6 +81,26 @@ class SabreFlightShopLiteMapperTest {
     }
 
     @Test
+    void readsSabreErrorDescriptionAndFieldPath() {
+        Map<String, Object> root = Map.of(
+                "errors", List.of(Map.of(
+                        "category", "BAD_REQUEST",
+                        "type", "REQUIRED_FIELD_MISSING",
+                        "description", "Client did not provide required data.",
+                        "fieldName", "currencyCode",
+                        "fieldPath", "fare.currencyCode"
+                ))
+        );
+
+        var exception = assertThrows(com.flyscanner.search.supplier.SupplierSearchException.class,
+                () -> mapper.toSupplierResult(root, Instant.now()));
+
+        assertTrue(exception.getMessage().contains("REQUIRED_FIELD_MISSING"));
+        assertTrue(exception.getMessage().contains("fare.currencyCode"));
+        assertTrue(exception.getMessage().contains("Client did not provide required data."));
+    }
+
+    @Test
     void ignoresMalformedOffersMissingPriceOrJourney() {
         Map<String, Object> root = Map.of(
                 "flights", List.of(),
