@@ -4,8 +4,16 @@ server:
 
 flyscanner:
   sabre:
-    # SABRE_ENABLED=true selects the real Sabre adapter even when the sabre profile is not explicitly active.
+    # Bind all Sabre settings here so SABRE_ENABLED works without activating a separate profile.
     enabled: ${SABRE_ENABLED:false}
+    base-url: ${SABRE_BASE_URL:https://api.cert.platform.sabre.com}
+    token-url: ${SABRE_TOKEN_URL:https://api.cert.platform.sabre.com/v2/auth/token}
+    username: ${SABRE_USERNAME:}
+    group: ${SABRE_GROUP:}
+    domain: ${SABRE_DOMAIN:}
+    password: ${SABRE_PASSWORD:}
+    pcc: ${SABRE_PCC:}
+    max-offers: ${SABRE_MAX_OFFERS:30}
 
 spring:
   mail:
