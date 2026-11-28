@@ -123,7 +123,7 @@ class SabreFlightShopLiteMapperTest {
                 "errors", List.of(Map.of("message", "No content available"))
         );
 
-        var exception = assertThrows(IllegalStateException.class,
+        var exception = assertThrows(com.flyscanner.search.supplier.SupplierSearchException.class,
                 () -> mapper.toSupplierResult(root, Instant.now()));
 
         assertTrue(exception.getMessage().contains("No content available"));
