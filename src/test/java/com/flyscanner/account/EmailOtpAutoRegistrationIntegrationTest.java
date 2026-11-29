@@ -82,6 +82,24 @@ class EmailOtpAutoRegistrationIntegrationTest {
     }
 
     @Test
+    void otpCreatedAccountGetsUserRoleEvenWhenDatabaseColumnHasNoDefault() throws Exception {
+        jdbcTemplate.execute("ALTER TABLE account.users ALTER COLUMN role DROP DEFAULT");
+        try {
+            String email = "explicit-user-role-" + UUID.randomUUID() + "@example.test";
+            requestOtp(email);
+
+            verify(email, emailSender.latestCode(email))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.isNewUser").value(true));
+
+            assertEquals("USER", jdbcTemplate.queryForObject(
+                    "SELECT role FROM account.users WHERE email = ?", String.class, email));
+        } finally {
+            jdbcTemplate.execute("ALTER TABLE account.users ALTER COLUMN role SET DEFAULT 'USER'");
+        }
+    }
+
+    @Test
     void existingAccountUsesOtpWithoutBeingMarkedNew() throws Exception {
         String email = "existing-otp-" + UUID.randomUUID() + "@example.test";
         var created = authenticationService.register(email, "Existing Traveler", "Safe-Password-2026!");
