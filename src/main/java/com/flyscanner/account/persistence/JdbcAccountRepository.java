@@ -32,8 +32,8 @@ public class JdbcAccountRepository {
         jdbcTemplate.update("""
                 INSERT INTO account.users (
                     id, external_subject, email, full_name, user_status,
-                    created_at, updated_at, password_hash, profile_completed
-                ) VALUES (?, NULL, ?, ?, 'ACTIVE', ?, ?, ?, TRUE)
+                    created_at, updated_at, password_hash, role, profile_completed
+                ) VALUES (?, NULL, ?, ?, 'ACTIVE', ?, ?, ?, 'USER', TRUE)
                 """,
                 id, email, fullName, Timestamp.from(now), Timestamp.from(now), passwordHash
         );
@@ -44,8 +44,8 @@ public class JdbcAccountRepository {
         jdbcTemplate.update("""
                 INSERT INTO account.users (
                     id, external_subject, email, full_name, user_status,
-                    created_at, updated_at, password_hash, profile_completed
-                ) VALUES (?, NULL, ?, ?, 'ACTIVE', ?, ?, NULL, FALSE)
+                    created_at, updated_at, password_hash, role, profile_completed
+                ) VALUES (?, NULL, ?, ?, 'ACTIVE', ?, ?, NULL, 'USER', FALSE)
                 """,
                 id, email, displayName, Timestamp.from(now), Timestamp.from(now)
         );
