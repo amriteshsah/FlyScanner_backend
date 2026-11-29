@@ -84,15 +84,19 @@ class EmailOtpAutoRegistrationIntegrationTest {
     @Test
     void otpCreatedAccountDoesNotDependOnDatabaseRoleDefault() throws Exception {
         jdbcTemplate.execute("ALTER TABLE account.users ALTER COLUMN role DROP DEFAULT");
-        String email = "explicit-user-role-" + UUID.randomUUID() + "@example.test";
-        requestOtp(email);
+        try {
+            String email = "explicit-user-role-" + UUID.randomUUID() + "@example.test";
+            requestOtp(email);
 
-        verify(email, emailSender.latestCode(email))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isNewUser").value(true));
+            verify(email, emailSender.latestCode(email))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.isNewUser").value(true));
 
-        assertEquals("USER", jdbcTemplate.queryForObject(
-                "SELECT role FROM account.users WHERE email = ?", String.class, email));
+            assertEquals("USER", jdbcTemplate.queryForObject(
+                    "SELECT role FROM account.users WHERE email = ?", String.class, email));
+        } finally {
+            jdbcTemplate.execute("ALTER TABLE account.users ALTER COLUMN role SET DEFAULT 'USER'");
+        }
     }
 
     @Test
