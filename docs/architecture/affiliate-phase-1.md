@@ -125,18 +125,38 @@ V3 adds affiliate.partners and extends affiliate.click_tracking with partner_cod
 
 Before production, consider encrypting destination_url at rest if affiliate URLs contain sensitive tracking parameters. Avoid logging full affiliate URLs or query parameters. Store click time, offer token, partner code, provider code, link type, and a non-sensitive attribution ID.
 
+## Implementation status (current feature branch)
+
+Implemented in the backend branch:
+- V3 partner registry and affiliate click-token columns, including token expiry and consumed timestamp.
+- `PartnerType`, `PartnerLinkType`, partner option and click request/response DTOs.
+- JDBC repositories for eligible partner lookup, offer itinerary context, persisted offer lookup and click-token consumption.
+- `PartnerLinkBuilder` for HTTPS URLs from an exact configured hostname and fixed path.
+- `TravelpayoutsLinkClient` integration hook, configured through environment variables, with fallback to the approved partner search URL if link conversion fails.
+- Affiliate partner listing, click creation and single-use HTTP 302 redirect endpoints.
+- Stable offer-token-based details lookup endpoint.
+- Unit tests for URL safety, affiliate service behavior and Travelpayouts configuration; migration and one-time click tests.
+
+Implemented in the UI branch:
+- Partner API client, partner choice UI for airline and OTA destinations, click-token request, and navigation only through the FlyScanner redirect endpoint.
+- Details page loads persisted backend offers by stable offer token.
+- Playwright flow test for partner selection and redirect.
+
+Not implemented / not verified yet:
+- No automated public-web crawler or robots/terms discovery service is included. The registry is manually populated only after access and reuse permission are reviewed. A crawler must be a separate opt-in component with a domain allowlist, robots/terms checks, crawl-rate limits, and source provenance before it is enabled.
+- No live airline or OTA partner records are seeded. The partner registry is intentionally empty until exact brand programs, hostnames, query formats, and attribution rules are approved.
+- Travelpayouts API request/response contract and shortened-link host must be verified with a real approved account and sandbox response before production. A partner link generation endpoint does not establish brand-program access.
+- No live provider end-to-end test, CI run, Maven build, TypeScript build or Playwright run has been completed in this environment.
+
 ## Code change sequence
 
-Backend:
-1. Add V3 migration.
-2. Add AffiliatePartner entity/record, PartnerType and PartnerLinkType enums.
-3. Add AffiliatePartnerRepository and ClickTrackingRepository using parameterized JDBC.
-4. Add PartnerLinkBuilder. Build URI from fixed host/path and individually encoded values. Require HTTPS; reject userinfo, fragments, unexpected ports, host mismatch and non-allowlisted paths.
-5. Add PartnerOfferService. Read the offer and itinerary from persisted search tables; calculate eligible airline/OTA partner destinations; call a partner API only where credentials/terms exist.
-6. Add AffiliateClickService. Generate a cryptographically random token (at least 128 bits), persist destination and expiry before returning a FlyScanner redirect URL.
-7. Add AffiliateController endpoints above.
-8. Add tests for unknown/expired offers, inactive partners, unsupported route, malformed URLs, host mismatch, token replay and click attribution.
-9. Keep affiliateRedirectAvailable false unless at least one eligible destination can actually be generated. It means a redirect exists, not that a booking is guaranteed.
+Remaining backend work:
+1. Add controller-level validation and API integration tests for 404/410, rate limiting, click replay, redirect headers and destination host validation.
+2. Verify Travelpayouts wire contract with an approved account and mock HTTP server; set explicit HTTP timeouts and per-brand error handling.
+3. Add an operator-only partner onboarding/admin workflow and seed only approved partners.
+4. Add domain-specific direct airline URL templates and OTA brand URL formats after written approval.
+5. Add a separately gated, allowlisted permitted-public-source discovery service only if it is needed and authorized.
+6. Keep base Sabre search fail-open when affiliate partner lookup is unavailable.
 
 Frontend:
 1. Extend BackendOffer with no required breaking fields; add partner options DTO.
