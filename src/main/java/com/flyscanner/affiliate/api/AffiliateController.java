@@ -34,6 +34,21 @@ public class AffiliateController {
         headers.setLocation(destination);
         headers.setCacheControl(CacheControl.noStore());
         headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+        headers.set("X-Content-Type-Options", "nosniff");
         return new ResponseEntity<>(headers, HttpStatus.FOUND);
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiError> badRequest(IllegalArgumentException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiError("NOT_FOUND", exception.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiError> conflict(IllegalStateException exception) {
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(new ApiError("EXPIRED_OR_UNAVAILABLE", exception.getMessage()));
+    }
+
+    public record ApiError(String code, String message) {}
 }
