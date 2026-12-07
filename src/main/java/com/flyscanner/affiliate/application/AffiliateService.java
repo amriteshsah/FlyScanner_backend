@@ -54,7 +54,7 @@ public class AffiliateService {
         OfferAffiliateContext offer = requireOffer(offerToken);
         AffiliatePartner partner = partners.findActive(partnerCode);
         if (partner.partnerType() == com.flyscanner.affiliate.api.PartnerType.AIRLINE
-                && !partner.carrierCode().equalsIgnoreCase(offer.carrierCode())) {
+                && (partner.carrierCode() == null || !partner.carrierCode().equalsIgnoreCase(offer.carrierCode()))) {
             throw new IllegalArgumentException("This airline does not operate the selected offer.");
         }
 
