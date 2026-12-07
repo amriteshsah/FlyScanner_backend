@@ -8,8 +8,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,24 +31,27 @@ public class FlightOfferLookupRepository {
                 rs.getBoolean("affiliate_redirect_available")), offerToken);
         if (rows.isEmpty()) return Optional.empty();
         OfferRow offer = rows.getFirst();
-        List<FlightJourney> journeys = jdbc.query("""
+        List<JourneyRow> journeyRows = jdbc.query("""
                 SELECT leg_number, origin, destination, departure_date, duration_minutes, stop_count
                 FROM search.flight_journeys WHERE offer_token = ? ORDER BY leg_number
-                """, (rs, row) -> {
-            int leg = rs.getInt("leg_number");
+                """, (rs, row) -> new JourneyRow(
+                rs.getInt("leg_number"), rs.getString("origin"), rs.getString("destination"),
+                rs.getDate("departure_date").toLocalDate(), rs.getInt("duration_minutes"),
+                rs.getInt("stop_count")), offerToken);
+
+        List<FlightJourney> journeys = new ArrayList<>();
+        for (JourneyRow journey : journeyRows) {
             List<FlightSegment> segments = jdbc.query("""
                     SELECT origin, destination, carrier_code, flight_number, departure_at, arrival_at, duration_minutes
                     FROM search.flight_segments WHERE offer_token = ? AND leg_number = ? ORDER BY segment_number
-                    """, (segmentRs, segmentRow) -> new FlightSegment(
-                    segmentRs.getString("origin"), segmentRs.getString("destination"),
-                    segmentRs.getString("carrier_code"), segmentRs.getString("flight_number"),
-                    segmentRs.getTimestamp("departure_at").toInstant(),
-                    segmentRs.getTimestamp("arrival_at").toInstant(),
-                    segmentRs.getInt("duration_minutes")), offerToken, leg);
-            return new FlightJourney(leg, rs.getString("origin"), rs.getString("destination"),
-                    rs.getDate("departure_date").toLocalDate(), segments,
-                    rs.getInt("duration_minutes"), rs.getInt("stop_count"));
-        }, offerToken);
+                    """, (rs, row) -> new FlightSegment(
+                    rs.getString("origin"), rs.getString("destination"), rs.getString("carrier_code"),
+                    rs.getString("flight_number"), rs.getTimestamp("departure_at").toInstant(),
+                    rs.getTimestamp("arrival_at").toInstant(), rs.getInt("duration_minutes")),
+                    offerToken, journey.legNumber());
+            journeys.add(new FlightJourney(journey.legNumber(), journey.origin(), journey.destination(),
+                    journey.departureDate(), segments, journey.durationMinutes(), journey.stopCount()));
+        }
         return Optional.of(new FlightOfferResponse(offer.token(), offer.provider(),
                 new Money(offer.amount(), offer.currency()), journeys, offer.stops(),
                 offer.duration(), offer.checkedAt(), offer.expiresAt(), offer.redirectAvailable()));
@@ -59,4 +60,6 @@ public class FlightOfferLookupRepository {
     private record OfferRow(String token, String provider, BigDecimal amount, String currency,
                             int stops, int duration, java.time.Instant checkedAt,
                             java.time.Instant expiresAt, boolean redirectAvailable) {}
+    private record JourneyRow(int legNumber, String origin, String destination,
+                              java.time.LocalDate departureDate, int durationMinutes, int stopCount) {}
 }
