@@ -29,7 +29,9 @@ public class OfferAffiliateContextRepository {
                 rs.getTimestamp("expires_at").toInstant(), rs.getString("origin"),
                 rs.getString("destination"), rs.getDate("departure_date").toLocalDate(),
                 rs.getDate("return_date") == null ? null : rs.getDate("return_date").toLocalDate(),
-                rs.getString("carrier_code"), rs.getInt("adult_count"), rs.getInt("infant_count"),
-                rs.getString("cabin_class"))) : Optional.empty(), token);
+                rs.getString("carrier_code"), rs.getInt("adult_count"),
+                jdbc.query("SELECT age_years FROM search.search_children WHERE search_id = (SELECT search_id FROM search.flight_offers WHERE offer_token = ?) ORDER BY child_number",
+                        (childRs, childRow) -> childRs.getInt(1), token),
+                rs.getInt("infant_count"), rs.getString("cabin_class"))) : Optional.empty(), token);
     }
 }
