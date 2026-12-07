@@ -15,14 +15,14 @@ public class AffiliateClickRepository {
     public AffiliateClickRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     public void save(UUID id, String offerToken, String providerCode, String partnerCode,
-                     String clickToken, String destination, String linkType,
+                     String clickToken, String affiliateSubId, String destination, String linkType,
                      Instant clickedAt, Instant expiresAt) {
         jdbc.update("""
                 INSERT INTO affiliate.click_tracking
                   (id, offer_token, provider_code, affiliate_sub_id, clicked_at,
                    partner_code, click_token, destination_url, click_expires_at, link_type)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, id, offerToken, providerCode, null, Timestamp.from(clickedAt),
+                """, id, offerToken, providerCode, affiliateSubId, Timestamp.from(clickedAt),
                 partnerCode, clickToken, destination, Timestamp.from(expiresAt), linkType);
     }
 
