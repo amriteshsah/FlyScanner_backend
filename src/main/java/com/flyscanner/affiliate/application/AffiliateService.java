@@ -107,8 +107,19 @@ public class AffiliateService {
 
     @Transactional
     public URI consumeRedirect(String token) {
-        return clicks.consumeDestination(token, clock.instant()).map(URI::create)
+        var destination = clicks.consumeDestination(token, clock.instant())
                 .orElseThrow(() -> new IllegalArgumentException("Affiliate redirect token is invalid, expired or already used."));
+        URI uri = URI.create(destination.url());
+        String host = uri.getHost();
+        boolean approvedHost = "TRAVELPAYOUTS".equalsIgnoreCase(destination.linkProvider())
+                ? host != null && (host.equals("tp.st") || host.endsWith(".tp.st"))
+                : host != null && host.equalsIgnoreCase(destination.approvedHost());
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null
+                || uri.getFragment() != null || (uri.getPort() != -1 && uri.getPort() != 443)
+                || !approvedHost) {
+            throw new IllegalStateException("Stored affiliate destination failed host validation.");
+        }
+        return uri;
     }
 
     private OfferAffiliateContext requireOffer(String token) {
