@@ -10,6 +10,8 @@ CREATE TABLE affiliate.partners (
     affiliate_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     link_provider VARCHAR(20) NOT NULL DEFAULT 'DIRECT',
     carrier_code VARCHAR(8),
+    affiliate_parameter_name VARCHAR(80),
+    affiliate_marker VARCHAR(120),
     active BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
