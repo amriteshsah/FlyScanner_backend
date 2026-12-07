@@ -45,6 +45,9 @@ class LocalDatabaseMigrationTest {
         assertTableExists("search", "flight_journeys");
         assertTableExists("search", "flight_segments");
         assertTableExists("affiliate", "click_tracking");
+        assertTableExists("affiliate", "partners");
+        assertColumnExists("affiliate", "click_tracking", "CLICK_TOKEN");
+        assertColumnExists("affiliate", "click_tracking", "CLICK_EXPIRES_AT");
         assertTableExists("alerts", "price_alerts");
         assertTableExists("notifications", "notification_history");
     }
@@ -96,6 +99,14 @@ class LocalDatabaseMigrationTest {
                 WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
                 """, Integer.class, schemaName, tableName);
         assertTrue(count != null && count > 0, "Expected table " + schemaName + "." + tableName);
+    }
+
+    private void assertColumnExists(String schemaName, String tableName, String columnName) {
+        Integer count = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?
+                """, Integer.class, schemaName, tableName, columnName);
+        assertTrue(count != null && count > 0, "Expected column " + schemaName + "." + tableName + "." + columnName);
     }
 
     private int count(String sql, String searchId) {
