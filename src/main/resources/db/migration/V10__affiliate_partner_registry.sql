@@ -24,18 +24,17 @@ CREATE TABLE affiliate.partners (
     )
 );
 
-ALTER TABLE affiliate.click_tracking
-    ADD COLUMN partner_code VARCHAR(40),
-    ADD COLUMN click_token VARCHAR(64),
-    ADD COLUMN destination_url VARCHAR(2048),
-    ADD COLUMN click_expires_at TIMESTAMP WITH TIME ZONE,
-    ADD COLUMN consumed_at TIMESTAMP WITH TIME ZONE,
-    ADD COLUMN link_type VARCHAR(20) NOT NULL DEFAULT 'SEARCH_PAGE',
-    ADD CONSTRAINT fk_affiliate_click_partner
-        FOREIGN KEY (partner_code) REFERENCES affiliate.partners (partner_code),
-    ADD CONSTRAINT uq_affiliate_click_token UNIQUE (click_token),
-    ADD CONSTRAINT ck_affiliate_click_link_type
-        CHECK (link_type IN ('SEARCH_PAGE', 'AFFILIATE_DEEP_LINK'));
+ALTER TABLE affiliate.click_tracking ADD COLUMN partner_code VARCHAR(40);
+ALTER TABLE affiliate.click_tracking ADD COLUMN click_token VARCHAR(64);
+ALTER TABLE affiliate.click_tracking ADD COLUMN destination_url VARCHAR(2048);
+ALTER TABLE affiliate.click_tracking ADD COLUMN click_expires_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE affiliate.click_tracking ADD COLUMN consumed_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE affiliate.click_tracking ADD COLUMN link_type VARCHAR(20) NOT NULL DEFAULT 'SEARCH_PAGE';
+ALTER TABLE affiliate.click_tracking ADD CONSTRAINT fk_affiliate_click_partner
+    FOREIGN KEY (partner_code) REFERENCES affiliate.partners (partner_code);
+ALTER TABLE affiliate.click_tracking ADD CONSTRAINT uq_affiliate_click_token UNIQUE (click_token);
+ALTER TABLE affiliate.click_tracking ADD CONSTRAINT ck_affiliate_click_link_type
+    CHECK (link_type IN ('SEARCH_PAGE', 'AFFILIATE_DEEP_LINK'));
 
 CREATE INDEX idx_affiliate_click_offer_clicked
     ON affiliate.click_tracking (offer_token, clicked_at);
