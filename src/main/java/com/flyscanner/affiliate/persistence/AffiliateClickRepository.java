@@ -39,7 +39,7 @@ public class AffiliateClickRepository {
                 SELECT c.destination_url, p.website_host, p.link_provider
                 FROM affiliate.click_tracking c
                 JOIN affiliate.partners p ON p.partner_code = c.partner_code
-                WHERE c.click_token = ?
+                WHERE c.click_token = ? AND p.active = TRUE
                 """, rs -> rs.next() ? Optional.of(new RedirectDestination(
                 rs.getString("destination_url"), rs.getString("website_host"),
                 rs.getString("link_provider"))) : Optional.empty(), clickToken);
