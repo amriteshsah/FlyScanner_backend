@@ -4,6 +4,8 @@ import com.flyscanner.search.api.dto.FlightLegRequest;
 import com.flyscanner.search.api.dto.FlightSearchRequest;
 import com.flyscanner.search.api.dto.PassengerRequest;
 import com.flyscanner.search.application.FlightSearchService;
+import com.flyscanner.search.application.FlightOfferLookupService;
+import com.flyscanner.affiliate.persistence.AffiliateClickRepository;
 import com.flyscanner.search.domain.CabinClass;
 import com.flyscanner.search.domain.TripType;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,12 @@ class LocalDatabaseMigrationTest {
 
     @Autowired
     private FlightSearchService flightSearchService;
+
+    @Autowired
+    private FlightOfferLookupService flightOfferLookupService;
+
+    @Autowired
+    private AffiliateClickRepository affiliateClickRepository;
 
     @Test
     void flywayCreatesTheModuleSchemasAndDomainTablesInH2() {
@@ -82,6 +90,33 @@ class LocalDatabaseMigrationTest {
                 JOIN search.flight_offers offer ON offer.offer_token = segment.offer_token
                 WHERE offer.search_id = ?
                 """, searchId));
+    }
+
+    @Test
+    void retrievesPersistedOfferAndConsumesAffiliateClickOnlyOnce() {
+        FlightSearchRequest request = new FlightSearchRequest(
+                TripType.ONE_WAY,
+                List.of(new FlightLegRequest("BLR", "DXB", LocalDate.now().plusDays(20))),
+                new PassengerRequest(1, List.of(), 0),
+                CabinClass.ECONOMY, "INR", "IN", "en-IN"
+        );
+        var search = flightSearchService.search(request);
+        String offerToken = search.offers().getFirst().offerToken();
+
+        var persisted = flightOfferLookupService.get(offerToken);
+        assertEquals(offerToken, persisted.offerToken());
+        assertEquals(1, persisted.itinerary().size());
+        assertEquals("BLR", persisted.itinerary().getFirst().origin());
+
+        String clickToken = "test-click-token-1234567890";
+        var now = java.time.Instant.now();
+        affiliateClickRepository.save(java.util.UUID.randomUUID(), offerToken, "MOCK", null,
+                clickToken, "test-sub-id", "https://partner.example/search", "SEARCH_PAGE",
+                now, now.plusSeconds(300));
+
+        assertEquals("https://partner.example/search",
+                affiliateClickRepository.consumeDestination(clickToken, now).orElseThrow());
+        assertTrue(affiliateClickRepository.consumeDestination(clickToken, now).isEmpty());
     }
 
     private void assertSchemaExists(String schemaName) {
