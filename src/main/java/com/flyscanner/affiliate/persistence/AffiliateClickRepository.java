@@ -26,7 +26,7 @@ public class AffiliateClickRepository {
                 partnerCode, clickToken, destination, Timestamp.from(expiresAt), linkType);
     }
 
-    public Optional<String> consumeDestination(String clickToken, Instant now) {
+    public Optional<RedirectDestination> consumeDestination(String clickToken, Instant now) {
         int updated = jdbc.update("""
                 UPDATE affiliate.click_tracking
                    SET consumed_at = ?
@@ -36,7 +36,13 @@ public class AffiliateClickRepository {
                 """, Timestamp.from(now), clickToken, Timestamp.from(now));
         if (updated != 1) return Optional.empty();
         return jdbc.query("""
-                SELECT destination_url FROM affiliate.click_tracking WHERE click_token = ?
-                """, rs -> rs.next() ? Optional.ofNullable(rs.getString(1)) : Optional.empty(), clickToken);
+                SELECT c.destination_url, p.website_host, p.link_provider
+                FROM affiliate.click_tracking c
+                JOIN affiliate.partners p ON p.partner_code = c.partner_code
+                WHERE c.click_token = ?
+                """, rs -> rs.next() ? Optional.of(new RedirectDestination(
+                rs.getString("destination_url"), rs.getString("website_host"),
+                rs.getString("link_provider"))) : Optional.empty(), clickToken);
     }
+    public record RedirectDestination(String url, String approvedHost, String linkProvider) {}
 }
