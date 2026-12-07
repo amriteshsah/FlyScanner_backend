@@ -81,6 +81,7 @@ public class AffiliateService {
 
         Instant now = clock.instant();
         Instant expiry = now.plus(clickTtl);
+        if (expiry.isAfter(offer.expiresAt())) expiry = offer.expiresAt();
         String token = randomToken();
         clicks.save(UUID.randomUUID(), offerToken, offer.providerCode(), partnerCode,
                 token, finalUrl, linkType.name(), now, expiry);
