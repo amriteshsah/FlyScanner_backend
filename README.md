@@ -349,3 +349,27 @@ See `docs/architecture/flight-search-api.md` for flight-search request rules, re
 6. Keep provider credentials out of source control and frontend code.
 7. Treat flight offers as transient supplier data, subject to freshness and storage terms.
 8. Add infrastructure only when a measured requirement justifies its cost.
+
+
+## Affiliate redirect (Phase 1)
+
+Affiliate destinations are controlled by the approved `affiliate.partners` registry. No partner is activated by default; add a partner only after reviewing the brand's affiliate terms, supported route, search URL format, and tracking permissions.
+
+Travelpayouts link conversion uses the server-side partner-links API. Configure these values through environment variables or a secret manager:
+
+| Variable | Purpose |
+|---|---|
+| `TRAVELPAYOUTS_API_TOKEN` | API token; never expose it to React |
+| `TRAVELPAYOUTS_TRS` | Project / traffic-source ID subscribed to the brand |
+| `TRAVELPAYOUTS_MARKER` | Travelpayouts partner marker |
+| `TRAVELPAYOUTS_API_BASE_URL` | Defaults to `https://api.travelpayouts.com` |
+| `AFFILIATE_CLICK_TTL` | Click-token lifetime; defaults to `5m` |
+
+The link API requires the project to be connected to the brand program. It permits up to 100 requests per minute per marker and no more than 10 links per request. FlyScanner currently creates one link after a user click and falls back to the approved brand search URL if conversion fails. Do not add the Travelpayouts flight Search API alongside Sabre unless the applicable program terms explicitly permit that combination.
+
+Current affiliate endpoints:
+- `GET /api/v1/offers/{offerToken}/partners`
+- `POST /api/v1/affiliate-clicks` with `offerToken` and `partnerCode` only
+- `GET /api/v1/affiliate-redirects/{clickToken}` — single-use, short-lived HTTP 302
+
+No public-web crawler is enabled in this branch. "Permitted discovery" currently means manually reviewing public pages and adding only approved destinations to the registry. A crawler requires its own allowlist, robots.txt and terms review, crawl-rate limits, source provenance, and HTML/sitemap parsing tests before it can be safely enabled.
