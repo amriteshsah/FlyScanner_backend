@@ -3,6 +3,7 @@ package com.flyscanner.affiliate.application;
 import com.flyscanner.affiliate.api.AffiliateClickResponse;
 import com.flyscanner.affiliate.api.PartnerLinkType;
 import com.flyscanner.affiliate.api.PartnerOptionResponse;
+import com.flyscanner.affiliate.api.PartnerType;
 import com.flyscanner.affiliate.persistence.AffiliateClickRepository;
 import com.flyscanner.affiliate.persistence.AffiliatePartnerRepository;
 import com.flyscanner.affiliate.persistence.OfferAffiliateContextRepository;
@@ -16,7 +17,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -24,7 +27,7 @@ public class AffiliateService {
     private final OfferAffiliateContextRepository offers;
     private final AffiliatePartnerRepository partners;
     private final AffiliateClickRepository clicks;
-    private final PartnerLinkBuilder builder;
+    private final PartnerLinkBuilder builder = new PartnerLinkBuilder();
     private final TravelpayoutsLinkClient travelpayouts;
     private final Clock clock;
     private final Duration clickTtl;
@@ -35,19 +38,21 @@ public class AffiliateService {
             @Value("${flyscanner.affiliate.click-ttl:5m}") Duration clickTtl) {
         this.offers = offers; this.partners = partners; this.clicks = clicks;
         this.travelpayouts = travelpayouts; this.clock = clock; this.clickTtl = clickTtl;
-        this.builder = new PartnerLinkBuilder();
     }
 
     public List<PartnerOptionResponse> listPartners(String offerToken) {
         OfferAffiliateContext offer = requireOffer(offerToken);
         return partners.findEligible(offer.carrierCode()).stream()
                 .map(partner -> {
-                    boolean networkLinkAvailable = partner.affiliateEnabled()
-                            && (!"TRAVELPAYOUTS".equalsIgnoreCase(partner.linkProvider()) || travelpayouts.isConfigured());
+                    boolean affiliateAvailable = partner.affiliateEnabled()
+                            && ("TRAVELPAYOUTS".equalsIgnoreCase(partner.linkProvider())
+                                ? travelpayouts.isConfigured()
+                                : partner.affiliateParameterName() != null && !partner.affiliateParameterName().isBlank()
+                                    && partner.affiliateMarker() != null && !partner.affiliateMarker().isBlank());
                     return new PartnerOptionResponse(partner.partnerCode(), partner.displayName(),
-                            partner.partnerType(), networkLinkAvailable
+                            partner.partnerType(), affiliateAvailable
                             ? PartnerLinkType.AFFILIATE_DEEP_LINK : PartnerLinkType.SEARCH_PAGE,
-                            networkLinkAvailable ? "Continue to partner" : "Search on partner",
+                            affiliateAvailable ? "Continue to partner" : "Search on partner",
                             offer.expiresAt());
                 })
                 .toList();
@@ -57,26 +62,37 @@ public class AffiliateService {
     public AffiliateClickResponse createClick(String offerToken, String partnerCode) {
         OfferAffiliateContext offer = requireOffer(offerToken);
         AffiliatePartner partner = partners.findActive(partnerCode);
-        if (partner.partnerType() == com.flyscanner.affiliate.api.PartnerType.AIRLINE
+        if (partner.partnerType() == PartnerType.AIRLINE
                 && (partner.carrierCode() == null || !partner.carrierCode().equalsIgnoreCase(offer.carrierCode()))) {
             throw new IllegalArgumentException("This airline does not operate the selected offer.");
         }
 
-        URI destination = builder.buildSearchUri(partner, offer.searchCriteria());
+        Map<String, String> criteria = new LinkedHashMap<>(offer.searchCriteria());
+        String affiliateSubId = "fs-" + UUID.randomUUID();
+        URI destination = builder.buildSearchUri(partner, criteria);
         String finalUrl = destination.toString();
         PartnerLinkType linkType = PartnerLinkType.SEARCH_PAGE;
         if (partner.affiliateEnabled() && "TRAVELPAYOUTS".equalsIgnoreCase(partner.linkProvider())) {
             try {
-                finalUrl = travelpayouts.createAffiliateLink(finalUrl, "fs-" + UUID.randomUUID());
+                finalUrl = travelpayouts.createAffiliateLink(finalUrl, affiliateSubId);
                 validateTravelpayoutsUrl(finalUrl);
                 linkType = PartnerLinkType.AFFILIATE_DEEP_LINK;
             } catch (RuntimeException unavailable) {
-                // Affiliate link conversion is optional; preserve the approved direct search destination.
+                // The original approved brand URL remains usable if link conversion is unavailable.
                 linkType = PartnerLinkType.SEARCH_PAGE;
+                affiliateSubId = null;
             }
         } else if (partner.affiliateEnabled()) {
-            // Direct affiliate URLs must be configured as reviewed partner-specific search paths.
-            linkType = PartnerLinkType.AFFILIATE_DEEP_LINK;
+            String parameter = partner.affiliateParameterName();
+            String marker = partner.affiliateMarker();
+            if (parameter != null && marker != null && !parameter.isBlank() && !marker.isBlank()) {
+                if (!parameter.matches("[A-Za-z][A-Za-z0-9_-]{0,79}")) {
+                    throw new IllegalStateException("Direct affiliate parameter is invalid.");
+                }
+                criteria.put(parameter, marker);
+                finalUrl = builder.buildSearchUri(partner, criteria).toString();
+                linkType = PartnerLinkType.AFFILIATE_DEEP_LINK;
+            }
         }
 
         Instant now = clock.instant();
@@ -84,7 +100,7 @@ public class AffiliateService {
         if (expiry.isAfter(offer.expiresAt())) expiry = offer.expiresAt();
         String token = randomToken();
         clicks.save(UUID.randomUUID(), offerToken, offer.providerCode(), partnerCode,
-                token, finalUrl, linkType.name(), now, expiry);
+                token, affiliateSubId, finalUrl, linkType.name(), now, expiry);
         return new AffiliateClickResponse(token, "/api/v1/affiliate-redirects/" + token,
                 partner.displayName(), partner.partnerType(), linkType, expiry);
     }
@@ -114,6 +130,7 @@ public class AffiliateService {
         URI uri = URI.create(value);
         String host = uri.getHost();
         if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null
+                || uri.getUserInfo() != null || uri.getFragment() != null
                 || !(host.equals("tp.st") || host.endsWith(".tp.st"))) {
             throw new IllegalStateException("Travelpayouts returned an unexpected redirect host.");
         }
