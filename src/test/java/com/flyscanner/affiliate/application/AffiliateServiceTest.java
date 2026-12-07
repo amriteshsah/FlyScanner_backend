@@ -69,7 +69,7 @@ class AffiliateServiceTest {
 
     private OfferAffiliateContext context(Instant expiry) {
         return new OfferAffiliateContext("offer-1", "SABRE", expiry, "BLR", "LHR",
-                LocalDate.parse("2027-01-05"), null, "XX", 1, 0, "ECONOMY");
+                LocalDate.parse("2027-01-05"), null, "XX", 1, java.util.List.of(), 0, "ECONOMY");
     }
 
     private AffiliatePartner partner() {
