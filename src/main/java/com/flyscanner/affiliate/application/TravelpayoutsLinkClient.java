@@ -39,7 +39,7 @@ public class TravelpayoutsLinkClient {
             throw new IllegalStateException("Travelpayouts link generation is not configured.");
         }
         TravelpayoutsRequest request = new TravelpayoutsRequest(
-                trs, marker, false, List.of(new TravelpayoutsInputLink(destinationUrl, subId)));
+                trs, marker, true, List.of(new TravelpayoutsInputLink(destinationUrl, subId)));
         TravelpayoutsResponse response = client.post()
                 .uri("/links/v1/create")
                 .contentType(MediaType.APPLICATION_JSON)
