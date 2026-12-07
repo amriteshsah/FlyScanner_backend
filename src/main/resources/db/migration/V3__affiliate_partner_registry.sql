@@ -23,6 +23,8 @@ ALTER TABLE affiliate.click_tracking
     ADD COLUMN partner_code VARCHAR(40),
     ADD COLUMN click_token VARCHAR(64),
     ADD COLUMN destination_url VARCHAR(2048),
+    ADD COLUMN click_expires_at TIMESTAMP WITH TIME ZONE,
+    ADD COLUMN consumed_at TIMESTAMP WITH TIME ZONE,
     ADD COLUMN link_type VARCHAR(20) NOT NULL DEFAULT 'SEARCH_PAGE',
     ADD CONSTRAINT fk_affiliate_click_partner
         FOREIGN KEY (partner_code) REFERENCES affiliate.partners (partner_code),
