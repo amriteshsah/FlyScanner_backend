@@ -41,11 +41,15 @@ public class AffiliateService {
     public List<PartnerOptionResponse> listPartners(String offerToken) {
         OfferAffiliateContext offer = requireOffer(offerToken);
         return partners.findEligible(offer.carrierCode()).stream()
-                .map(partner -> new PartnerOptionResponse(partner.partnerCode(), partner.displayName(),
-                        partner.partnerType(), partner.affiliateEnabled()
-                        ? PartnerLinkType.AFFILIATE_DEEP_LINK : PartnerLinkType.SEARCH_PAGE,
-                        partner.affiliateEnabled() ? "Continue to partner" : "Search on partner",
-                        offer.expiresAt()))
+                .map(partner -> {
+                    boolean networkLinkAvailable = partner.affiliateEnabled()
+                            && (!"TRAVELPAYOUTS".equalsIgnoreCase(partner.linkProvider()) || travelpayouts.isConfigured());
+                    return new PartnerOptionResponse(partner.partnerCode(), partner.displayName(),
+                            partner.partnerType(), networkLinkAvailable
+                            ? PartnerLinkType.AFFILIATE_DEEP_LINK : PartnerLinkType.SEARCH_PAGE,
+                            networkLinkAvailable ? "Continue to partner" : "Search on partner",
+                            offer.expiresAt());
+                })
                 .toList();
     }
 
@@ -62,9 +66,14 @@ public class AffiliateService {
         String finalUrl = destination.toString();
         PartnerLinkType linkType = PartnerLinkType.SEARCH_PAGE;
         if (partner.affiliateEnabled() && "TRAVELPAYOUTS".equalsIgnoreCase(partner.linkProvider())) {
-            finalUrl = travelpayouts.createAffiliateLink(finalUrl, "fs-" + UUID.randomUUID());
-            validateTravelpayoutsUrl(finalUrl);
-            linkType = PartnerLinkType.AFFILIATE_DEEP_LINK;
+            try {
+                finalUrl = travelpayouts.createAffiliateLink(finalUrl, "fs-" + UUID.randomUUID());
+                validateTravelpayoutsUrl(finalUrl);
+                linkType = PartnerLinkType.AFFILIATE_DEEP_LINK;
+            } catch (RuntimeException unavailable) {
+                // Affiliate link conversion is optional; preserve the approved direct search destination.
+                linkType = PartnerLinkType.SEARCH_PAGE;
+            }
         } else if (partner.affiliateEnabled()) {
             // Direct affiliate URLs must be configured as reviewed partner-specific search paths.
             linkType = PartnerLinkType.AFFILIATE_DEEP_LINK;
