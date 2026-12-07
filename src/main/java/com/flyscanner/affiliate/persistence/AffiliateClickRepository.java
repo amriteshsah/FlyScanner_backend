@@ -23,7 +23,7 @@ public class AffiliateClickRepository {
                    partner_code, click_token, destination_url, click_expires_at, link_type)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, id, offerToken, providerCode, clickToken, Timestamp.from(clickedAt),
-                partnerCode, clickToken, destination, Timestamp.from(expiresAt), linkType);
+                partnerCode, null, destination, Timestamp.from(expiresAt), linkType);
     }
 
     public Optional<String> consumeDestination(String clickToken, Instant now) {
