@@ -15,7 +15,7 @@ class PartnerLinkBuilderTest {
     void createsEncodedHttpsSearchUrlForConfiguredPartner() {
         AffiliatePartner partner = new AffiliatePartner(
                 "TEST_OTA", "Test OTA", com.flyscanner.affiliate.api.PartnerType.OTA,
-                "travel.example", "/flights/search", false, "DIRECT", null);
+                "travel.example", "/flights/search", false, "DIRECT", null, null, null);
 
         var uri = builder.buildSearchUri(partner, Map.of(
                 "origin", "BLR", "destination", "LHR",
@@ -35,7 +35,7 @@ class PartnerLinkBuilderTest {
     void rejectsPartnerHostContainingPortOrPath() {
         AffiliatePartner partner = new AffiliatePartner(
                 "BAD", "Bad", com.flyscanner.affiliate.api.PartnerType.OTA,
-                "travel.example:443/evil", "/search", false, "DIRECT", null);
+                "travel.example:443/evil", "/search", false, "DIRECT", null, null, null);
 
         assertThrows(IllegalArgumentException.class,
                 () -> builder.buildSearchUri(partner, Map.of("origin", "BLR")));
@@ -45,10 +45,10 @@ class PartnerLinkBuilderTest {
     void rejectsAbsoluteOrTraversalSearchPath() {
         AffiliatePartner absolute = new AffiliatePartner(
                 "BAD", "Bad", com.flyscanner.affiliate.api.PartnerType.OTA,
-                "travel.example", "https://evil.example", false, "DIRECT", null);
+                "travel.example", "https://evil.example", false, "DIRECT", null, null, null);
         AffiliatePartner traversal = new AffiliatePartner(
                 "BAD", "Bad", com.flyscanner.affiliate.api.PartnerType.OTA,
-                "travel.example", "/search/../checkout", false, "DIRECT", null);
+                "travel.example", "/search/../checkout", false, "DIRECT", null, null, null);
 
         assertThrows(IllegalArgumentException.class,
                 () -> builder.buildSearchUri(absolute, Map.of()));
