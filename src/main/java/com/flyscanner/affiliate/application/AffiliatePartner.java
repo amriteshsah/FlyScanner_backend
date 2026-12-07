@@ -10,5 +10,7 @@ public record AffiliatePartner(
         String searchPath,
         boolean affiliateEnabled,
         String linkProvider,
-        String carrierCode
+        String carrierCode,
+        String affiliateParameterName,
+        String affiliateMarker
 ) {}
