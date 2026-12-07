@@ -16,6 +16,13 @@ flyscanner:
     password: ${SABRE_PASSWORD:}
     pcc: ${SABRE_PCC:}
     max-offers: ${SABRE_MAX_OFFERS:30}
+  affiliate:
+    click-ttl: ${AFFILIATE_CLICK_TTL:5m}
+    travelpayouts:
+      base-url: ${TRAVELPAYOUTS_API_BASE_URL:https://api.travelpayouts.com}
+      api-token: ${TRAVELPAYOUTS_API_TOKEN:}
+      trs: ${TRAVELPAYOUTS_TRS:0}
+      marker: ${TRAVELPAYOUTS_MARKER:0}
 
 spring:
   mail:
