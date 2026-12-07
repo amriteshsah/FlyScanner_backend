@@ -16,7 +16,7 @@ public class AffiliatePartnerRepository {
     public List<AffiliatePartner> findEligible(String carrierCode) {
         return jdbc.query("""
                 SELECT partner_code, display_name, partner_type, website_host, search_path,
-                       affiliate_enabled, link_provider, carrier_code
+                       affiliate_enabled, link_provider, carrier_code, affiliate_parameter_name, affiliate_marker
                 FROM affiliate.partners
                 WHERE active = TRUE
                   AND (partner_type = 'OTA' OR (partner_type = 'AIRLINE' AND carrier_code = ?))
@@ -25,7 +25,8 @@ public class AffiliatePartnerRepository {
                 rs.getString("partner_code"), rs.getString("display_name"),
                 PartnerType.valueOf(rs.getString("partner_type")), rs.getString("website_host"),
                 rs.getString("search_path"), rs.getBoolean("affiliate_enabled"),
-                rs.getString("link_provider"), rs.getString("carrier_code")), carrierCode);
+                rs.getString("link_provider"), rs.getString("carrier_code"),
+                rs.getString("affiliate_parameter_name"), rs.getString("affiliate_marker")), carrierCode);
     }
 
     public AffiliatePartner findActive(String partnerCode) {
@@ -37,7 +38,8 @@ public class AffiliatePartnerRepository {
                 rs.getString("partner_code"), rs.getString("display_name"),
                 PartnerType.valueOf(rs.getString("partner_type")), rs.getString("website_host"),
                 rs.getString("search_path"), rs.getBoolean("affiliate_enabled"),
-                rs.getString("link_provider"), rs.getString("carrier_code")), partnerCode)
+                rs.getString("link_provider"), rs.getString("carrier_code"),
+                rs.getString("affiliate_parameter_name"), rs.getString("affiliate_marker")), partnerCode)
                 .stream().findFirst().orElseThrow(() -> new IllegalArgumentException("Partner is not active."));
     }
 }
