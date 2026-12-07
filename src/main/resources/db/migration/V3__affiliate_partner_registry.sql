@@ -8,10 +8,13 @@ CREATE TABLE affiliate.partners (
     website_host VARCHAR(255) NOT NULL,
     search_path VARCHAR(500) NOT NULL,
     affiliate_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    link_provider VARCHAR(20) NOT NULL DEFAULT 'DIRECT',
+    carrier_code VARCHAR(8),
     active BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT ck_affiliate_partner_type CHECK (partner_type IN ('AIRLINE', 'OTA')),
+    CONSTRAINT ck_affiliate_link_provider CHECK (link_provider IN ('DIRECT', 'TRAVELPAYOUTS')),
     CONSTRAINT ck_affiliate_partner_host CHECK (
         website_host = LOWER(website_host)
         AND website_host NOT LIKE '%/%'
